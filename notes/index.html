@@ -40,6 +40,10 @@
         <button id="erase" data-icon="trash" aria-label="Удалить заметку"></button>
         <button class="mobile round primary" data-new data-icon="plus" aria-label="Новая заметка"></button>
       </header>
+      <div id="updateBanner" hidden>
+        <span role="status"></span>
+        <button type="button" data-apply>Обновить</button>
+      </div>
       <div class="paper">
         <textarea id="text" aria-label="Текст заметки" autocorrect="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
         <div id="empty" hidden>
@@ -88,6 +92,14 @@
   </section>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <header><h2 id="settingsTitle" tabindex="-1" autofocus>Настройки</h2><button data-close>Готово</button></header>
+    <section id="release" aria-label="Обновления">
+      <div>
+        <strong>Версия <span id="version">3</span></strong>
+        <button id="checkUpdate" type="button">Проверить обновления</button>
+        <button type="button" data-apply hidden>Обновить</button>
+      </div>
+      <p id="updateStatus" role="status"></p>
+    </section>
     <form id="options">
       <h3>Оформление</h3>
       <fieldset>

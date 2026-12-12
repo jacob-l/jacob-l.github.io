@@ -1,16 +1,30 @@
 const prefix = 'plain-notes-shell-'
-const version = prefix + 'v2'
-const assets = ['index.html', 'style.css', 'icons.js', 'app.js', 'store.js',
+// Bump together with #version in index.html on each release.
+const release = '3'
+const version = prefix + 'v' + release
+const assets = ['index.html', 'style.css', 'icons.js', 'app.js', 'store.js', 'updates.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']
 const urls = new Set(assets.map(path => new URL(path, self.registration.scope).href))
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(version).then(cache =>
-    cache.addAll([...urls].map(url => new Request(url, { cache: 'reload' })))
-  ))
+  event.waitUntil((async () => {
+    const cache = await caches.open(version)
+    // Use a fresh URL for each deployment, even behind a CDN.
+    const requests = [...urls].map(url => new Request(url + '?v=' + release, {cache:'reload'}))
+    await cache.addAll(requests)
+    const page = await cache.match(requests[0])
+    if (!(await page.text()).includes('id="version">' + release + '</span>')) {
+      throw new Error('Incomplete Notes release')
+    }
+  })())
 })
 
-// Keep the active version until all open windows have closed.
+self.addEventListener('message', event => {
+  if (event.data === 'VERSION') event.ports[0]?.postMessage(release)
+  if (event.data === 'APPLY_UPDATE') event.waitUntil(self.skipWaiting())
+})
+
+// Activate on request, or normally once all windows have closed.
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys()
@@ -28,7 +42,7 @@ self.addEventListener('fetch', event => {
   if (!urls.has(url.href)) return
   event.respondWith((async () => {
     const cache = await caches.open(version)
-    const hit = await cache.match(url.href)
+    const hit = await cache.match(url.href, {ignoreSearch:true})
     if (hit) return hit
     const response = await fetch(event.request)
     if (response.ok) await cache.put(url.href, response.clone())

@@ -1,5 +1,6 @@
 import { icon } from './icons.js'
 import * as db from './store.js'
+import { initUpdates } from './updates.js'
 
 const $ = id => document.getElementById(id)
 const root = document.documentElement
@@ -25,7 +26,6 @@ const positions = {}
 let current
 let pendingRemoval
 let failed = false
-let offlineReady = false
 let toastTimer, selectionTimer, copyTimer, listTimer
 let updates = 0
 
@@ -471,7 +471,11 @@ function bind() {
   window.visualViewport?.addEventListener('resize', () => {
     const oldHeight = editor.clientHeight
     fitViewport()
-    if (editor.clientHeight < oldHeight) requestAnimationFrame(revealCaret)
+    if (document.activeElement === editor && editor.clientHeight < oldHeight) {
+      requestAnimationFrame(() => {
+        if (editor.clientHeight < oldHeight) revealCaret()
+      })
+    }
   })
   window.visualViewport?.addEventListener('scroll', fitViewport)
   narrow.onchange = () => {
@@ -522,7 +526,6 @@ function bind() {
 }
 
 function reportOffline(ready) {
-  offlineReady = ready
   $('offline').classList.toggle('ready', ready)
   $('offline').textContent = ready ? 'Доступно офлайн' : 'Офлайн не готов'
   $('storage').textContent = (ready ? 'Доступно офлайн. ' : 'Для подготовки офлайн-режима нужен интернет. ') +
@@ -530,16 +533,12 @@ function reportOffline(ready) {
     'Заметки хранятся только на этом устройстве. При очистке данных приложения они исчезнут.')
 }
 
-async function offline() {
-  reportOffline(false)
-  if (!('serviceWorker' in navigator)) return
-  try {
-    await navigator.serviceWorker.register('./sw.js', {scope:'./'})
-    await navigator.serviceWorker.ready
-    reportOffline(true)
-  } catch (error) {
-    console.warn(error)
-  }
+async function prepareUpdate() {
+  if (failed) return false
+  remember()
+  // Wait for earlier note and preference transactions before reloading.
+  await db.flush()
+  return !failed
 }
 
 async function start() {
@@ -553,6 +552,12 @@ async function start() {
   } catch (error) { failure(error) }
   applyOptions()
   fitViewport()
+  let previousVersion
+  try {
+    previousVersion = sessionStorage.getItem('notes-updating-from')
+    sessionStorage.removeItem('notes-updating-from')
+  } catch {}
+  initUpdates({reportOffline, prepareUpdate})
   const showEditor = () => {
     $('intro').hidden = true
     app.hidden = false
@@ -561,14 +566,16 @@ async function start() {
     if (!note.revision) save(note)
     openNote(note)
     status()
+    if (previousVersion) {
+      const version = $('version').textContent
+      toast(version === previousVersion ? 'Версия не изменилась. Повторите проверку.' : 'Установлена версия ' + version)
+    }
     if (standalone) navigator.storage?.persist?.().catch(() => {})
   }
-  if (ios && !standalone) {
+  if (ios && !standalone && !previousVersion) {
     $('intro').hidden = false
     $('try').onclick = showEditor
   } else showEditor()
 }
 
-offline()
-window.addEventListener('online', () => { if (!offlineReady) offline() })
 start()

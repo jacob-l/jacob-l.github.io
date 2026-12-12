@@ -34,6 +34,16 @@ export async function load() {
   })
 }
 
+// A read transaction cannot finish ahead of earlier writes to these stores.
+export function flush() {
+  return new Promise((resolve, reject) => {
+    const tx = database.transaction(['notes', 'preferences'])
+    tx.oncomplete = resolve
+    tx.onabort = () => reject(tx.error)
+    tx.objectStore('preferences').get('last')
+  })
+}
+
 // Start writes immediately, including when iOS is about to suspend the app.
 export function preferences(values) {
   return new Promise((resolve, reject) => {
