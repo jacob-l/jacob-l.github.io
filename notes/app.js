@@ -18,7 +18,7 @@ const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
 
 const options = {
   theme: 'auto', font: 'system', size: 17, spacing: 1.4, correct: false, caps: false,
-  spell: false, counts: true, remember: true, separator: 'line'
+  spell: false, counts: true, remember: true, separator: 'line', listAfter: '15'
 }
 const separators = { line: '\n', paragraph: '\n\n', space: ' ', none: '' }
 const notes = new Map()
@@ -49,8 +49,8 @@ function titleOf(note) {
   return [title.trim() || 'Новая заметка', preview?.trim() || '']
 }
 
-function createNote() {
-  const note = { id: crypto.randomUUID(), text: '', updated: Date.now(), pinned: false, revision: 0 }
+function createNote(text = '') {
+  const note = { id: crypto.randomUUID(), text, updated: Date.now(), pinned: false, revision: 0 }
   notes.set(note.id, note)
   return note
 }
@@ -63,7 +63,7 @@ function failure(error) {
     : 'Не удалось сохранить данные. ') + 'Скопируйте текст перед перезагрузкой.'
   $('saved').textContent = $('mobileSaved').textContent = 'Не сохранено'
   // Keep the working copy available, but don't offer more unsaved drafts.
-  for (const button of document.querySelectorAll('[data-new], #erase, #pin')) button.disabled = true
+  for (const button of document.querySelectorAll('[data-new], #listPaste, #erase, #pin')) button.disabled = true
   console.error(error)
 }
 
@@ -179,10 +179,50 @@ function openNote(note, focus = false) {
   savePrefs({ last: note.id })
 }
 
-function newNote() {
-  const note = createNote()
+function newNote(text = '') {
+  const note = createNote(text)
   save(note)
   openNote(note, true)
+  if (text) {
+    editor.setSelectionRange(text.length, text.length)
+    editor.scrollTop = editor.scrollHeight
+    scheduleRemember()
+  }
+}
+
+function showList() {
+  remember()
+  editor.blur()
+  hideToast()
+  app.classList.add('list')
+  renderList()
+}
+
+// Use time spent in the background, not time since the last edit. iOS may
+// discard the web view without giving IndexedDB another chance to finish.
+const pauseKey = 'plain-notes:pause'
+let pause
+
+function suspend() {
+  if (pause) return
+  remember()
+  pause = { at: Date.now(), list: app.classList.contains('list') }
+  try { localStorage.setItem(pauseKey, JSON.stringify(pause)) } catch {}
+}
+
+function resume() {
+  if (!pause || document.hidden) return
+  const { at, list } = pause
+  pause = null
+  if (!narrow.matches || failed) return
+  const expired = options.listAfter !== 'never' && Date.now() - at >= Number(options.listAfter) * 60000
+  if (expired) {
+    settings.close()
+    confirmDelete.close()
+    search.blur()
+    search.value = ''
+  }
+  if (expired || (list && !app.classList.contains('list'))) showList()
 }
 
 function changed() {
@@ -235,21 +275,32 @@ function selection() {
   return [editor.selectionStart, editor.selectionEnd]
 }
 
-async function paste(append) {
+async function paste(mode) {
   const note = current
   const revision = note.revision
   const [start, end] = selection()
+  const fromList = mode === 'new'
+  if (fromList) $('listPaste').disabled = true
   let text
   try {
     text = await navigator.clipboard.readText()
   } catch {
-    toast('Для вставки удерживайте палец на тексте и выберите «Вставить».')
+    toast(fromList
+      ? 'Не удалось вставить. Нажмите «+» и используйте меню «Вставить».'
+      : 'Для вставки удерживайте палец на тексте и выберите «Вставить».')
+    return
+  } finally {
+    if (fromList) $('listPaste').disabled = failed
+  }
+  if (current !== note || note.revision !== revision || app.inert || settings.open || confirmDelete.open) return
+  if (narrow.matches && app.classList.contains('list') !== fromList) return
+  if (!text) return toast('В буфере нет текста')
+  if (fromList) {
+    if (!failed) newNote(text.replace(/\r\n?/g, '\n'))
     return
   }
-  if (current !== note || note.revision !== revision || app.classList.contains('list')) return
-  if (!text) return toast('В буфере нет текста')
   const length = editor.value.length
-  if (append) replace(length, length, (length ? separators[options.separator] : '') + text)
+  if (mode === 'append') replace(length, length, (length ? separators[options.separator] : '') + text)
   else replace(start, end, text)
 }
 
@@ -464,9 +515,11 @@ function bind() {
   document.addEventListener('selectionchange', () => {
     if (document.activeElement === editor) scheduleRemember()
   })
-  window.addEventListener('pagehide', remember)
+  window.addEventListener('pagehide', suspend)
+  window.addEventListener('pageshow', resume)
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) remember()
+    if (document.hidden) suspend()
+    else resume()
   })
   window.visualViewport?.addEventListener('resize', () => {
     const oldHeight = editor.clientHeight
@@ -487,25 +540,21 @@ function bind() {
   // Cancel only the mouse focus change. Cancelling pointerdown also
   // suppresses taps in WebKit.
   $('tools').addEventListener('mousedown', event => event.preventDefault())
-  $('paste').onclick = $('quickPaste').onclick = () => paste(false)
-  $('append').onclick = () => paste(true)
+  $('paste').onclick = $('quickPaste').onclick = () => paste('insert')
+  $('append').onclick = () => paste('append')
+  $('listPaste').onclick = () => paste('new')
   $('copy').onclick = copy
   $('clear').onclick = clearText
   $('selectAll').onclick = () => {
     editor.focus({preventScroll:true})
     editor.setSelectionRange(0, editor.value.length)
   }
-  $('back').onclick = () => {
-    remember()
-    hideToast()
-    app.classList.add('list')
-    renderList()
-  }
+  $('back').onclick = showList
   $('pin').onclick = () => togglePin(current)
   $('erase').onclick = () => askDelete(current)
   $('remove').onclick = deleteNote
   search.oninput = renderList
-  document.querySelectorAll('[data-new]').forEach(button => button.onclick = newNote)
+  document.querySelectorAll('[data-new]').forEach(button => button.onclick = () => newNote())
   document.querySelectorAll('[data-close]').forEach(button => {
     button.onclick = () => button.closest('dialog').close()
   })
@@ -565,6 +614,9 @@ async function start() {
     const note = notes.get(last) || sorted()[0] || createNote()
     if (!note.revision) save(note)
     openNote(note)
+    try { pause = JSON.parse(localStorage.getItem(pauseKey)) } catch {}
+    if (!pause && last && !previousVersion) pause = { at: 0 }
+    resume()
     status()
     if (previousVersion) {
       const version = $('version').textContent

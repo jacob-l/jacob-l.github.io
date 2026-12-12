@@ -1,6 +1,6 @@
 const prefix = 'plain-notes-shell-'
 // Bump together with #version in index.html on each release.
-const release = '3'
+const release = '4'
 const version = prefix + 'v' + release
 const assets = ['index.html', 'style.css', 'icons.js', 'app.js', 'store.js', 'updates.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']

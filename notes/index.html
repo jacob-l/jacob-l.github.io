@@ -24,6 +24,7 @@
       <label class="search"><span data-icon="search"></span>
         <input id="search" type="search" placeholder="Поиск" aria-label="Поиск по тексту" autocorrect="off" autocomplete="off">
       </label>
+      <button id="listPaste" data-icon="paste" title="Создать заметку из буфера обмена">Вставить из буфера</button>
       <div id="notes"></div>
       <footer>
         <button data-settings data-icon="gear">Настройки</button>
@@ -94,7 +95,7 @@
     <header><h2 id="settingsTitle" tabindex="-1" autofocus>Настройки</h2><button data-close>Готово</button></header>
     <section id="release" aria-label="Обновления">
       <div>
-        <strong>Версия <span id="version">3</span></strong>
+        <strong>Версия <span id="version">4</span></strong>
         <button id="checkUpdate" type="button">Проверить обновления</button>
         <button type="button" data-apply hidden>Обновить</button>
       </div>
@@ -121,6 +122,14 @@
       </fieldset>
       <h3>Редактор</h3>
       <fieldset>
+        <label>Открывать список после паузы<select name="listAfter">
+          <option value="0">Сразу</option>
+          <option value="5">Через 5 минут</option>
+          <option value="15">Через 15 минут</option>
+          <option value="30">Через 30 минут</option>
+          <option value="60">Через час</option>
+          <option value="never">Никогда</option>
+        </select></label>
         <label>Счётчик символов и слов<input type="checkbox" name="counts"></label>
         <label>Запоминать курсор и прокрутку<input type="checkbox" name="remember"></label>
         <label>Разделитель для «В конец»<select name="separator">
