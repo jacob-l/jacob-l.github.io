@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Заметки">
+  <title>Заметки</title>
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main id="app" hidden>
+    <aside id="library" aria-label="Список заметок">
+      <header>
+        <img class="logo" src="icon-180.png" alt="">
+        <h1>Заметки</h1>
+        <button class="round primary" data-new data-icon="plus" aria-label="Новая заметка"></button>
+      </header>
+      <label class="search"><span data-icon="search"></span>
+        <input id="search" type="search" placeholder="Поиск" aria-label="Поиск по тексту" autocorrect="off" autocomplete="off">
+      </label>
+      <div id="notes"></div>
+      <footer>
+        <button data-settings data-icon="gear">Настройки</button>
+        <span id="offline" role="status"></span>
+      </footer>
+    </aside>
+    <section id="editor" aria-label="Редактор">
+      <header>
+        <button id="back" data-icon="back">Заметки</button>
+        <span id="date"></span>
+        <span id="saved" role="status"></span>
+        <button id="pin" data-icon="pin" aria-label="Закрепить"></button>
+        <button class="mobile" data-settings data-icon="gear" aria-label="Настройки"></button>
+        <button id="erase" data-icon="trash" aria-label="Удалить заметку"></button>
+        <button class="mobile round primary" data-new data-icon="plus" aria-label="Новая заметка"></button>
+      </header>
+      <div class="paper">
+        <textarea id="text" aria-label="Текст заметки" autocorrect="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div id="empty" hidden>
+          <svg class="paper-art" viewBox="0 0 168 128" fill="none" aria-hidden="true">
+            <ellipse cx="82" cy="111" rx="50" ry="5" fill="currentColor" opacity=".09"/>
+            <g transform="rotate(10 88 61)">
+              <rect x="53" y="20" width="73" height="88" rx="12" fill="var(--sheet)"/>
+            </g>
+            <g transform="rotate(-10 80 62)" stroke="currentColor" stroke-linecap="round">
+              <path d="M57 14h46q12 0 12 12v55l-24 23H57q-12 0-12-12V26q0-12 12-12Z" fill="var(--bg)" stroke-width="2"/>
+              <path d="M91 104V91q0-10 10-10h14" fill="#73ebcb" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M61 39h38M61 53h38M61 67h23" stroke-width="4"/>
+            </g>
+            <path d="M27 34v14m-7-7h14m104 33v10m-5-5h10" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
+            <circle cx="143" cy="30" r="4" fill="#51cfb2"/>
+          </svg>
+          <strong>Новая заметка</strong>
+          <span>Начните писать или вставьте текст</span>
+          <button id="quickPaste" data-icon="paste">Вставить из буфера</button>
+        </div>
+      </div>
+      <div id="info"><span id="count"></span><span id="mobileSaved"></span></div>
+      <nav id="tools" aria-label="Быстрые действия">
+        <button id="paste" data-icon="paste">Вставить</button>
+        <button id="append" data-icon="append">В конец</button>
+        <button id="selectAll" data-icon="select">Выделить всё</button>
+        <button id="copy" data-icon="copy">Копировать</button>
+        <button id="clear" class="danger" data-icon="clear">Очистить</button>
+      </nav>
+    </section>
+    <div id="toast" role="status" hidden><span></span><button id="undo">Отменить</button></div>
+  </main>
+  <section id="intro" hidden>
+    <div>
+      <img src="icon-180.png" alt="">
+      <h1>Заметки</h1>
+      <p>Только текст, без форматирования. Добавьте приложение на экран «Домой», чтобы работать без интернета.</p>
+      <ol>
+        <li>В Safari нажмите <b data-icon="share">Поделиться</b>.</li>
+        <li>Выберите <b>На экран «Домой»</b> и нажмите <b>Добавить</b>.</li>
+        <li>Откройте «Заметки» с экрана «Домой», пока есть интернет.</li>
+      </ol>
+      <button id="try" class="primary">Открыть редактор в Safari</button>
+      <small>Записи из Safari останутся в браузере. У приложения на экране «Домой» своё хранилище.</small>
+    </div>
+  </section>
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <header><h2 id="settingsTitle">Настройки</h2><button data-close>Готово</button></header>
+    <form id="options">
+      <h3>Оформление</h3>
+      <fieldset>
+        <label>Тема<select name="theme">
+          <option value="auto">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option>
+        </select></label>
+        <label>Шрифт<select name="font">
+          <option value="system">Системный</option><option value="mono">Моноширинный</option>
+        </select></label>
+        <label>Размер текста<input type="range" name="size" min="16" max="30"><output for="size"></output></label>
+        <label>Интервал<input type="range" name="spacing" min="1" max="2" step=".1"><output for="spacing"></output></label>
+      </fieldset>
+      <div id="example">Пример текста<br>Вторая строка заметки</div>
+      <h3>Клавиатура</h3>
+      <fieldset>
+        <label>Автокоррекция<input type="checkbox" name="correct"></label>
+        <label>Заглавная буква в начале фразы<input type="checkbox" name="caps"></label>
+        <label>Проверка орфографии<input type="checkbox" name="spell"></label>
+      </fieldset>
+      <h3>Редактор</h3>
+      <fieldset>
+        <label>Счётчик символов и слов<input type="checkbox" name="counts"></label>
+        <label>Запоминать курсор и прокрутку<input type="checkbox" name="remember"></label>
+        <label>Разделитель для «В конец»<select name="separator">
+          <option value="line">Новая строка</option><option value="paragraph">Пустая строка</option>
+          <option value="space">Пробел</option><option value="none">Без разделителя</option>
+        </select></label>
+      </fieldset>
+      <p id="storage"></p>
+    </form>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="deleteTitle">
+    <h2 id="deleteTitle">Удалить заметку?</h2>
+    <p></p>
+    <div><button data-close>Отмена</button><button id="remove" class="danger">Удалить</button></div>
+  </dialog>
+  <div id="error" role="alert" hidden></div>
+  <noscript>Для работы редактора включите JavaScript.</noscript>
+</body>
+</html>
