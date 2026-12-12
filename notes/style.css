@@ -29,7 +29,8 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
 [hidden] { display:none!important }
-body { margin:0; background:var(--bg); color:var(--fg); overscroll-behavior:none }
+html,body { height:100%; overflow:hidden; overscroll-behavior:none }
+body { position:fixed; inset:0; margin:0; background:var(--bg); color:var(--fg) }
 h1,h2,h3,p { margin:0 }
 h1 { font-size:24px; letter-spacing:-.75px }
 h2 { font-size:20px; letter-spacing:-.4px }
@@ -39,7 +40,7 @@ button { cursor:pointer; display:inline-flex; align-items:center; justify-conten
 button:disabled { cursor:default; opacity:.45 }
 button:active:not(:disabled) { transform:scale(.96) }
 :focus-visible { outline:2px solid var(--blue); outline-offset:-2px }
-textarea:focus, .search input:focus { outline:none }
+textarea:focus, .search input:focus, dialog h2[autofocus]:focus { outline:none }
 .icon { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; vertical-align:middle }
 .primary { color:white; background:var(--accent) }
 .round { min-height:36px; width:36px; border-radius:50%; padding:0; box-shadow:0 3px 9px #2349fc20 }
@@ -58,7 +59,7 @@ header { min-height:76px; gap:8px }
 .search input { height:42px; flex:1; width:100%; padding:0; appearance:none }
 .search .icon { color:var(--muted); width:19px }
 input::placeholder,textarea::placeholder { color:var(--muted) }
-#notes { flex:1; padding:0 12px 16px; overflow:auto; overscroll-behavior:contain }
+#notes { flex:1; padding:0 12px 16px; overflow:auto; overscroll-behavior:none }
 #notes h3 { display:flex; gap:8px }
 #notes p { padding:32px 8px; text-align:center; color:var(--muted) }
 .row { position:relative; overflow:hidden; border-radius:14px; margin-bottom:4px }
@@ -89,7 +90,7 @@ footer button { color:var(--fg); font-size:15px }
 #back,.mobile { display:none }
 .paper { flex:1; min-height:0; position:relative }
 #text,#example { font-family:var(--font,inherit); font-size:var(--size,17px); line-height:var(--spacing,1.4); overflow-wrap:anywhere }
-#text { display:block; resize:none; width:100%; height:100%; padding:34px max(36px, (100% - 820px)/2) 52px; caret-color:var(--blue); scroll-padding-block:28px; overscroll-behavior:contain }
+#text { display:block; resize:none; width:100%; height:100%; padding:34px max(36px, (100% - 820px)/2) 52px; caret-color:var(--blue); scroll-padding-block:28px; overscroll-behavior:none }
 #text::selection { background:var(--sheet) }
 #empty { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); pointer-events:none; user-select:none; -webkit-user-select:none; font-size:15px; gap:7px }
 .paper-art { width:152px; max-height:33%; color:var(--blue); margin-bottom:11px }
@@ -130,6 +131,7 @@ input:checked::before { transform:translateX(18px) }
 #confirm p { padding:10px 20px 22px; overflow-wrap:anywhere; color:var(--muted); font-size:15px }
 #confirm div { display:flex; border-top:1px solid var(--line) }
 #confirm button { flex:1; border-radius:0; min-height:50px }
+#confirm button:focus-visible { outline-offset:-5px; border-radius:16px }
 #confirm .danger { border-left:1px solid var(--line) }
 #intro { overflow:auto; background:var(--side); padding:calc(30px + var(--s-top)) 22px calc(30px + var(--s-bottom)); display:flex }
 #intro div { max-width:400px; margin:auto; text-align:center }

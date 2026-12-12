@@ -430,12 +430,31 @@ function applyOptions() {
 function fitViewport() {
   const viewport = window.visualViewport
   if (!viewport || viewport.scale !== 1) return
-  root.style.setProperty('--height', viewport.height + 'px')
-  root.style.setProperty('--offset', viewport.offsetTop + 'px')
-  root.classList.toggle('keyboard', window.innerHeight - viewport.height > 100)
+  // iOS reports transient viewport offsets during rubber-band scrolling.
+  // Only follow the viewport when the keyboard actually covers the page.
+  const covered = window.innerHeight - viewport.height
+  const keyboard = covered > 100
+  root.classList.toggle('keyboard', keyboard)
+  if (keyboard) {
+    root.style.setProperty('--height', viewport.height + 'px')
+    root.style.setProperty('--offset', Math.min(covered, Math.max(0, viewport.offsetTop)) + 'px')
+  } else {
+    root.style.removeProperty('--height')
+    root.style.removeProperty('--offset')
+  }
 }
 
 function bind() {
+  // A short note has no scroll range. WebKit can otherwise pass the drag
+  // through to the entire Home Screen app. Leave selection and zoom native.
+  if (ios) app.addEventListener('touchmove', event => {
+    if (event.touches.length !== 1 || !event.cancelable) return
+    const area = event.target.closest('#text, #notes')
+    if (area && area.scrollHeight > area.clientHeight) return
+    if (area === editor && editor.value && document.activeElement === editor) return
+    if (event.target.closest('input')) return
+    event.preventDefault()
+  }, {passive:false})
   editor.addEventListener('input', changed)
   editor.addEventListener('focus', updateEditor)
   editor.addEventListener('blur', () => { updateEditor(); remember() })
@@ -450,8 +469,9 @@ function bind() {
     if (document.hidden) remember()
   })
   window.visualViewport?.addEventListener('resize', () => {
+    const oldHeight = editor.clientHeight
     fitViewport()
-    requestAnimationFrame(revealCaret)
+    if (editor.clientHeight < oldHeight) requestAnimationFrame(revealCaret)
   })
   window.visualViewport?.addEventListener('scroll', fitViewport)
   narrow.onchange = () => {

@@ -1,5 +1,5 @@
 const prefix = 'plain-notes-shell-'
-const version = prefix + 'v1'
+const version = prefix + 'v2'
 const assets = ['index.html', 'style.css', 'icons.js', 'app.js', 'store.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']
 const urls = new Set(assets.map(path => new URL(path, self.registration.scope).href))
